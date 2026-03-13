@@ -1,0 +1,18 @@
+Step 1
+from google.colab import files
+files.upload()  # Manually upload dataset zip file
+Step 2
+!unzip "archive (1).zip" -d /content/dataset/
+Step 3
+!ls /content/datasets/fish_disease/
+Step 4
+add code and run
+Step 5
+!ls /content/
+Step 6
+from google.colab import files
+files.download("svm_fish_disease.pkl")
+Step7
+from google.colab import files
+files.download("label_encoder.pkl")
+

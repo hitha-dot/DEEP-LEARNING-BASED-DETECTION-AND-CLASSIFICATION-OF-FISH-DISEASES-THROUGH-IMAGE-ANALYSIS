@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fish Disease Detector</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom right, #e3f2fd, #ffffff);
+            color: #0d47a1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .navbar {
+            background-color: #0d47a1;
+            padding: 20px;
+            color: white;
+            width: 100%;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 32px;
+            text-align: center;
+            margin: 40px 20px 10px;
+        }
+
+        h2 {
+            font-size: 24px;
+            margin: 20px 0 10px;
+        }
+
+        form {
+            background-color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            margin: 20px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        input[type="file"] {
+            padding: 10px;
+            border: 2px solid #0d47a1;
+            border-radius: 8px;
+            background-color: #e3f2fd;
+            color: #0d47a1;
+            font-size: 15px;
+            margin: 15px 0;
+        }
+
+        button {
+            background-color: #0d47a1;
+            color: white;
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #1565c0;
+        }
+
+        h3 {
+            margin-top: 30px;
+            color: #0d47a1;
+        }
+
+        img {
+            max-width: 300px;
+            margin-top: 20px;
+            border-radius: 10px;
+            border: 3px solid #0d47a1;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Special styling for VGG16 visualization images */
+        .vgg16-viz-container img {
+            max-width: 100%;
+            width: 100%;
+            height: auto;
+            margin: 0;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        Fish Disease Detector
+    </div>
+
+    <h1>Empirical Evaluation of Deep Learning Techniques<br> for Fish Disease Detection in Aquaculture Systems</h1>
+
+    <form action="/" method="post" enctype="multipart/form-data">
+        <h2 style="color: #0d47a1; border-bottom: 2px solid #e3f2fd; padding-bottom: 10px;">Upload Fish Image</h2>
+        <p style="margin-bottom: 15px;">Upload a fish image to detect diseases using our VGG16-based model:</p>
+
+        <div style="display: flex; flex-direction: column; align-items: center; margin: 20px 0;">
+            <input type="file" name="file" required style="padding: 12px; border: 2px solid #0d47a1; border-radius: 8px; background-color: #e3f2fd; color: #0d47a1; font-size: 16px; width: 100%; max-width: 350px; margin-bottom: 15px;">
+            <button type="submit" style="background-color: #0d47a1; color: white; padding: 12px 25px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; transition: background-color 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">Analyze Image</button>
+        </div>
+
+        {% if prediction %}
+            <h3>Prediction: {{ prediction }}</h3>
+            {% if disease_info and disease_info.range %}
+                <div style="background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin: 15px 0; text-align: left;">
+                    <p><strong>Class {{ disease_info.class_id }}:</strong> {{ disease_info.range }}</p>
+                    <p><strong>Disease:</strong> {{ disease_info.disease }}</p>
+                </div>
+            {% endif %}
+
+            {% if model_info %}
+                <div style="background-color: #f1f8e9; padding: 15px; border-radius: 8px; margin: 15px 0; text-align: left;">
+                    <h4 style="margin-top: 0;">Model Performance</h4>
+                    <p><strong>Accuracy:</strong> {{ (model_info.accuracy * 100)|round(2) }}%</p>
+                    <p><strong>Precision:</strong> {{ (model_info.precision * 100)|round(2) }}%</p>
+                    <p><strong>Recall:</strong> {{ (model_info.recall * 100)|round(2) }}%</p>
+                    <p><strong>F1 Score:</strong> {{ (model_info.f1_score * 100)|round(2) }}%</p>
+                    <p><strong>Processing Time:</strong> {{ model_info.processing_time|round(3) }} seconds</p>
+                </div>
+            {% endif %}
+
+
+        {% endif %}
+    </form>
+
+    {% if img_path %}
+    <div style="background-color: white; padding: 25px; border-radius: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15); margin: 20px auto; width: 95%; max-width: 1200px;">
+        <h2 style="color: #0d47a1; border-bottom: 2px solid #e3f2fd; padding-bottom: 10px; text-align: center; margin-bottom: 25px;">Image Processing Results</h2>
+
+        <div style="display: flex; flex-direction: row; justify-content: space-around; align-items: center; gap: 15px; width: 100%; flex-wrap: nowrap;">
+            <div style="text-align: center; width: 30%;">
+                <h4 style="color: #0d47a1; margin-bottom: 10px;">Original Image</h4>
+                <div style="border: 3px solid #0d47a1; border-radius: 10px; overflow: hidden; height: 280px;">
+                    <img src="{{ img_path }}" alt="Uploaded Image" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+            </div>
+
+            {% if edge_path %}
+            <div style="text-align: center; width: 30%;">
+                <h4 style="color: #0d47a1; margin-bottom: 10px;">Edge Detection</h4>
+                <div style="border: 3px solid #0d47a1; border-radius: 10px; overflow: hidden; height: 280px;">
+                    <img src="{{ edge_path }}" alt="Edge Detection" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+            </div>
+            {% endif %}
+
+            {% if thresh_path %}
+            <div style="text-align: center; width: 30%;">
+                <h4 style="color: #0d47a1; margin-bottom: 10px;">Thresholding</h4>
+                <div style="border: 3px solid #0d47a1; border-radius: 10px; overflow: hidden; height: 280px;">
+                    <img src="{{ thresh_path }}" alt="Thresholding" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if vgg16_viz_paths %}
+    <div style="background-color: white; padding: 35px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2); margin: 40px auto; width: 98%; max-width: 1400px;">
+        <div style="background-color: #0d47a1; padding: 18px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);">
+            <h2 style="color: white; margin: 0; text-align: center; font-size: 32px; font-weight: bold; letter-spacing: 1px;">VGG16 Intermediate Layer Visualizations</h2>
+        </div>
+
+        <p style="margin-bottom: 30px; text-align: center; font-size: 18px;">These visualizations show how the VGG16 neural network processes the image at different layers:</p>
+
+        {% for viz_path in vgg16_viz_paths %}
+        <div style="margin-top: 20px; margin-bottom: 40px;">
+            <h3 style="text-align: center; color: #0d47a1; margin-bottom: 15px;">Layer: {{ viz_path.split('_')[2] }}</h3>
+            <div class="vgg16-viz-container" style="width: 100%; display: flex; flex-direction: row; justify-content: space-between; gap: 0;box-shadow: 0 4px 12px rgba(0,0,0,0.15);border: 3px solid #0d47a1;border-radius: 10px;">
+                <img src="{{ viz_path }}" alt="VGG16 Layer Visualization" style="width: 100%; height: auto; display: block;">
+            </div>
+        </div>
+        {% endfor %}
+
+        <div style="margin-top: 40px; background-color: #f0f8ff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 3px solid #0d47a1;">
+            <div style="background-color: #0d47a1; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="margin: 0; color: white; text-align: center; font-size: 22px;">How VGG16 Works</h3>
+            </div>
+
+            <p style="text-align: center; margin-bottom: 25px; font-size: 16px;">VGG16 is a convolutional neural network that processes images through multiple layers:</p>
+
+            <div style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 25px; margin-top: 15px;">
+                <div style="flex: 1; min-width: 220px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.12); border: 3px solid #0d47a1;">
+                    <h4 style="margin-top: 0; color: #0d47a1; text-align: center; border-bottom: 2px solid #e3f2fd; padding-bottom: 8px; font-size: 18px;">Early Layers</h4>
+                    <p style="font-size: 15px; line-height: 1.5;">Detect simple features such as edges, colors, and basic textures</p>
+                    <p style="font-style: italic; color: #666; text-align: center; margin-top: 10px; font-weight: bold;">Example: block1_conv1</p>
+                </div>
+
+                <div style="flex: 1; min-width: 220px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.12); border: 3px solid #0d47a1;">
+                    <h4 style="margin-top: 0; color: #0d47a1; text-align: center; border-bottom: 2px solid #e3f2fd; padding-bottom: 8px; font-size: 18px;">Middle Layers</h4>
+                    <p style="font-size: 15px; line-height: 1.5;">Combine simple features into more complex patterns and shapes</p>
+                    <p style="font-style: italic; color: #666; text-align: center; margin-top: 10px; font-weight: bold;">Example: block3_conv1</p>
+                </div>
+
+                <div style="flex: 1; min-width: 220px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.12); border: 3px solid #0d47a1;">
+                    <h4 style="margin-top: 0; color: #0d47a1; text-align: center; border-bottom: 2px solid #e3f2fd; padding-bottom: 8px; font-size: 18px;">Deep Layers</h4>
+                    <p style="font-size: 15px; line-height: 1.5;">Identify high-level features specific to the objects in the image</p>
+                    <p style="font-style: italic; color: #666; text-align: center; margin-top: 10px; font-weight: bold;">Example: block5_conv3</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 25px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; text-align: center;">
+                <p style="margin: 0; font-weight: bold; font-size: 16px; color: #0d47a1;">These visualizations help understand how the network "sees" the fish and identifies disease patterns.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if accuracy_graph_path and loss_graph_path and confusion_matrix_path %}
+    <div style="background-color: white; padding: 35px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2); margin: 40px auto; width: 98%; max-width: 1400px;">
+        <div style="background-color: #0d47a1; padding: 18px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);">
+            <h2 style="color: white; margin: 0; text-align: center; font-size: 32px; font-weight: bold; letter-spacing: 1px;">Model Performance Visualizations</h2>
+        </div>
+
+        <p style="margin-bottom: 30px; text-align: center; font-size: 18px;">These visualizations show the model's performance metrics during training and evaluation:</p>
+
+        <div style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; gap: 30px; margin-top: 30px;">
+            <div style="flex: 1; min-width: 300px; max-width: 600px; background-color: #f0f8ff; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;">
+                <h3 style="text-align: center; color: #0d47a1; margin-bottom: 15px;">Model Accuracy</h3>
+                <img src="{{ accuracy_graph_path }}" alt="Model Accuracy Graph" style="width: 100%; height: auto; display: block; border-radius: 8px;">
+            </div>
+
+            <div style="flex: 1; min-width: 300px; max-width: 600px; background-color: #f0f8ff; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;">
+                <h3 style="text-align: center; color: #0d47a1; margin-bottom: 15px;">Model Loss</h3>
+                <img src="{{ loss_graph_path }}" alt="Model Loss Graph" style="width: 100%; height: auto; display: block; border-radius: 8px;">
+            </div>
+        </div>
+
+        <div style="margin-top: 40px; background-color: #f0f8ff; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;">
+            <h3 style="text-align: center; color: #0d47a1; margin-bottom: 15px;">Confusion Matrix</h3>
+            <div style="display: flex; justify-content: center;">
+                <img src="{{ confusion_matrix_path }}" alt="Confusion Matrix" style="width: 100%; max-width: 800px; height: auto; display: block; border-radius: 8px;">
+            </div>
+            <p style="text-align: center; margin-top: 15px; font-size: 16px; color: #555;">The confusion matrix shows how well the model classifies each disease category.</p>
+        </div>
+
+        <div style="margin-top: 30px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="margin: 0; font-weight: bold; font-size: 16px; color: #0d47a1;">These visualizations help understand the model's strengths and limitations in classifying fish diseases.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if disease_classes %}
+    <div style="background-color: white; padding: 25px; border-radius: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15); margin: 20px; width: 90%; max-width: 600px;">
+        <h2 style="color: #0d47a1; border-bottom: 2px solid #e3f2fd; padding-bottom: 10px;">Disease Classification Ranges</h2>
+        <p style="margin-bottom: 20px;">The following table shows the classification ranges for different fish diseases:</p>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-top: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+                <thead>
+                    <tr style="background-color: #0d47a1; color: white;">
+                        <th style="padding: 12px 15px; text-align: center;">Class</th>
+                        <th style="padding: 12px 15px; text-align: center;">Range</th>
+                        <th style="padding: 12px 15px; text-align: left;">Disease</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for disease, info in disease_classes.items() %}
+                    <tr style="{% if loop.index % 2 == 0 %}background-color: #f8f9fa;{% else %}background-color: #ffffff;{% endif %} transition: background-color 0.3s;">
+                        <td style="padding: 10px 15px; text-align: center; border-bottom: 1px solid #e3e3e3;">
+                            <span style="display: inline-block; width: 30px; height: 30px; line-height: 30px; background-color: #0d47a1; color: white; border-radius: 50%; font-weight: bold;">{{ info.class_id }}</span>
+                        </td>
+                        <td style="padding: 10px 15px; text-align: center; border-bottom: 1px solid #e3e3e3; font-family: monospace; font-size: 14px;">{{ info.range }}</td>
+                        <td style="padding: 10px 15px; text-align: left; border-bottom: 1px solid #e3e3e3;">{{ disease }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</body>
+</html>
